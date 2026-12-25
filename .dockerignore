@@ -1,10 +1,22 @@
+# Rebuilt inside the image
 node_modules
-npm-debug.log
-Dockerfile
-.dockerignore
-.git
-.gitignore
-README.md
 storybook-static
-.DS_Store
 dist
+
+# Secrets and keys must never get into the build context
+.env*
+*.pem
+*.local
+
+# Not needed for the build
+.git
+.github
+.husky
+.vscode
+.idea
+Dockerfile*
+docker-compose.yml
+.dockerignore
+README.md
+*.log
+.DS_Store
