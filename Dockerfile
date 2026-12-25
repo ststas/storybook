@@ -1,5 +1,5 @@
 # Stage 1: build the static Storybook (served under /storybook/, see .storybook/main.ts)
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 
 # Dependencies first: this layer is cached until package*.json changes
@@ -14,7 +14,7 @@ RUN npm run build-storybook
 # Stage 2: only the static files, served by nginx as a non-root user.
 # The /storybook prefix is stripped by the ingress (Traefik StripPrefix),
 # so nginx serves the build from its root
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+FROM nginxinc/nginx-unprivileged:1.30-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/storybook-static /usr/share/nginx/html
 EXPOSE 3000
