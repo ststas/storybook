@@ -1,32 +1,20 @@
-# Build stage
-FROM node:18-alpine as builder
-
-# Set working directory
+# Stage 1: build the static Storybook (served under /storybook/, see .storybook/main.ts)
+FROM node:20-alpine AS build
 WORKDIR /app
 
-# Copy package files
-COPY package*.json ./
+# Dependencies first: this layer is cached until package*.json changes
+COPY package.json package-lock.json ./
+# HUSKY=0: skip installing git hooks (no .git inside the image)
+ENV HUSKY=0 STORYBOOK_DISABLE_TELEMETRY=1
+RUN npm ci --no-audit --no-fund
 
-# Install dependencies
-RUN npm install
-
-# Copy project files
 COPY . .
-
-# Build Storybook
 RUN npm run build-storybook
 
-# Production stage
-FROM nginx:alpine
-
-# Copy built Storybook files from builder stage
-COPY --from=builder /app/storybook-static /usr/share/nginx/html
-
-# Copy nginx configuration
+# Stage 2: only the static files, served by nginx as a non-root user.
+# The /storybook prefix is stripped by the ingress (Traefik StripPrefix),
+# so nginx serves the build from its root
+FROM nginxinc/nginx-unprivileged:1.27-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
-
-# Expose port
-EXPOSE 80
-
-# Start nginx
-CMD ["nginx", "-g", "daemon off;"] 
+COPY --from=build /app/storybook-static /usr/share/nginx/html
+EXPOSE 3000
